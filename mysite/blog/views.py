@@ -1,16 +1,37 @@
+from django.shortcuts import render, redirect
 from django.views import View
-from django.shortcuts import render
 from .models import Post
+from .forms import PostForm
 
 class PostListView(View):
+
     def get(self, request):
-        # 1. Query the database
-        all_posts = Post.objects.all()
+        form = PostForm()
+        posts = Post.objects.all().order_by('-created_at')
+        return render(request, 'blog/post_list.html', {
+            'form': form,
+            'posts': posts
+        })
 
-        # 2. Create context dictionary
-        context = {
-            'all_posts': all_posts
-        }
+    def post(self, request):
+        form = PostForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('post-list')
 
-        # 3. Send data to template
-        return render(request, 'blog/post_list.html', context)
+        posts = Post.objects.all().order_by('-created_at')
+        return render(request, 'blog/post_list.html', {
+            'form': form,
+            'posts': posts
+        })
+    
+from django.views.generic import DetailView
+from .models import Post
+
+class PostDetailView(DetailView):
+    model = Post
+    template_name = 'blog/post_detail.html'
+    context_object_name = 'post'
+
+
+
